@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem -Path \"F:\\\\WORK\\\\Development\\\\nightpulse\\\\nightpulse_mobile\" -Force | Select-Object Name, @{Name='Type';Expression={if\\($_.PSIsContainer\\){'Directory'}else{'File'}}})",
+      "PowerShell(Get-ChildItem -Path \"F:\\\\WORK\\\\Development\\\\chefmatePro2\\\\nightpulse_mobile\" -Force | Select-Object Name, @{Name='Type';Expression={if\\($_.PSIsContainer\\){'Directory'}else{'File'}}})",
+      "PowerShell(@\\(Get-Content \"F:\\\\WORK\\\\Development\\\\chefmatePro2\\\\chefmate_mobile\\\\lib\\\\services\\\\auth_service.dart\" | Select-String \"const String kBaseUrl\"; Get-Content \"F:\\\\WORK\\\\Development\\\\chefmatePro2\\\\chefmate_mobile\\\\lib\\\\lib\\\\services\\\\auth_service.dart\" | Select-String \"const String kBaseUrl\"\\))",
+      "Bash(grep -v \"//\")",
+      "Bash(flutter run *)",
+      "Bash(flutter pub *)",
+      "Bash(flutter clean *)",
+      "Bash(flutter build *)"
+    ],
+    "additionalDirectories": [
+      "F:\\WORK\\Development\\nightpulse\\nightpulse_mobile"
+    ]
+  }
+}

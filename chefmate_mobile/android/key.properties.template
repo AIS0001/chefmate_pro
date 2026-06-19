@@ -1,0 +1,4 @@
+storeFile=chefmate-keystore.jks
+storePassword=YOUR_STORE_PASSWORD_HERE
+keyPassword=YOUR_KEY_PASSWORD_HERE
+keyAlias=chefmate_prod

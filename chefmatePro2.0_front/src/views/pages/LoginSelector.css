@@ -1,0 +1,321 @@
+/* ============================================================
+   LOGIN SELECTOR — Full redesign with CloudNet branding
+   ============================================================ */
+
+.login-selector {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.login-selector-pattern {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background-image:
+    linear-gradient(45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.03) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.03) 75%);
+  background-size: 60px 60px;
+  background-position: 0 0, 0 30px, 30px -30px, -30px 0px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.selector-container {
+  width: 100%;
+  max-width: 1100px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── Top brand bar ── */
+.brand-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-topbar-logo {
+  height: 60px;
+  width: auto;
+  object-fit: contain;
+}
+
+/* ── Main body two columns ── */
+.selector-body {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+/* ── LEFT showcase panel ── */
+.showcase-panel {
+  flex: 1;
+  color: #fff;
+  padding: 8px 0;
+}
+.showcase-badge {
+  display: inline-block;
+  background: rgba(255,140,0,0.18);
+  border: 1px solid rgba(255,140,0,0.5);
+  color: #ffb347;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  margin-bottom: 16px;
+  letter-spacing: 0.5px;
+}
+.showcase-title {
+  font-size: 52px;
+  font-weight: 900;
+  line-height: 1.1;
+  margin: 0 0 14px;
+  color: #fff;
+  letter-spacing: -1.5px;
+}
+.title-accent {
+  background: linear-gradient(90deg, #ff8c00, #ffb347);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.showcase-desc {
+  font-size: 16px;
+  color: rgba(255,255,255,0.7);
+  margin: 0 0 28px;
+  line-height: 1.6;
+  max-width: 420px;
+}
+.showcase-features {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.sf-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.sf-icon {
+  font-size: 22px;
+  color: #ff8c00;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.sf-item strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 2px;
+}
+.sf-item p {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(255,255,255,0.55);
+  line-height: 1.5;
+}
+.showcase-stats {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  padding: 16px 24px;
+}
+.stat-item {
+  flex: 1;
+  text-align: center;
+}
+.stat-num {
+  display: block;
+  font-size: 26px;
+  font-weight: 900;
+  color: #ffb347;
+  letter-spacing: -0.5px;
+}
+.stat-label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+.stat-divider {
+  width: 1px;
+  height: 40px;
+  background: rgba(255,255,255,0.15);
+  flex-shrink: 0;
+}
+
+/* ── RIGHT login card ── */
+.login-panel {
+  width: 380px;
+  flex-shrink: 0;
+}
+.login-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 32px 28px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  border-top: 4px solid #1677ff;
+}
+.login-card-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+.login-card-icon {
+  font-size: 44px;
+  color: #1677ff;
+  margin-bottom: 12px;
+}
+.login-card-header h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.login-card-header p {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+.login-card-features {
+  background: #f8fafc;
+  border: 1px solid #e8f0fe;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.lcf-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #334155;
+  font-weight: 500;
+}
+.lcf-check {
+  color: #22c55e;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.login-card-btn {
+  height: 48px !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #1677ff 0%, #0958d9 100%) !important;
+  border: none !important;
+  box-shadow: 0 4px 14px rgba(22,119,255,0.35) !important;
+  transition: all 0.2s ease !important;
+}
+.login-card-btn:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 20px rgba(22,119,255,0.45) !important;
+}
+.login-card-note {
+  text-align: center;
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+}
+.login-card-note a {
+  color: #1677ff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.login-card-note a:hover { text-decoration: underline; }
+
+/* ── Contact footer ── */
+.contact-footer {
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d1a00 50%, #1a1a1a 100%);
+  border: 1px solid rgba(255,140,0,0.4);
+  border-radius: 12px;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: 0 4px 16px rgba(255,107,0,0.15);
+}
+.cf-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cf-logo-img {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.cf-company {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+.cf-tagline {
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+}
+.cf-contacts {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cf-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffa040;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.cf-link:hover { color: #ffcf77; }
+.cf-version {
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .selector-body { flex-direction: column; align-items: center; }
+  .login-panel { width: 100%; max-width: 420px; }
+  .showcase-title { font-size: 38px; }
+  .showcase-desc { max-width: 100%; }
+  .contact-footer { flex-direction: column; text-align: center; }
+  .cf-contacts { justify-content: center; }
+  .cf-brand { justify-content: center; }
+}
+@media (max-width: 480px) {
+  .login-selector { padding: 16px 12px; }
+  .showcase-title { font-size: 30px; }
+  .login-card { padding: 24px 18px; }
+  .cf-contacts { flex-direction: column; gap: 8px; }
+}
+
+@media (max-width: 576px) {
+  .selector-title { font-size: 28px; }
+  .selector-card h2 { font-size: 26px; }
+}

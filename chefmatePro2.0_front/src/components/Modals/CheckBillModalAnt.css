@@ -1,0 +1,1309 @@
+/* CheckBillModal.css - Modern Bill Summary Design */
+
+.bill-modal-container {
+  background: #f8f9fa;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  padding: 0;
+  max-width: 1000px;
+  width: 90vw;
+  margin: 0 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  /* Custom scrollbar styling for minimal appearance */
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e0 transparent;
+}
+
+/* Webkit browsers (Chrome, Safari, Edge) */
+.bill-modal-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.bill-modal-container::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 3px;
+}
+
+.bill-modal-container::-webkit-scrollbar-thumb {
+  background: #cbd5e0;
+  border-radius: 3px;
+  transition: background 0.3s ease;
+}
+
+.bill-modal-container::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .bill-modal-container {
+    width: 95vw;
+    max-width: none;
+    margin: 10px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .bill-modal-container {
+    max-width: 1340px;
+  }
+}
+
+.bill-modal-header {
+  background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+  color: white;
+  padding: 20px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 12px 12px 0 0;
+}
+
+.bill-modal-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.bill-modal-actions {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+
+.refresh-btn, .close-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.refresh-btn:hover, .close-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(1.1);
+}
+
+.tables-section {
+  padding: 15px 20px;
+  background: white;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.tables-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.table-card {
+  background: white;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  min-height: 70px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.table-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.table-card.available {
+  border-color: #28a745;
+  background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+}
+
+.table-card.occupied {
+  border-color: #dc3545;
+  background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+}
+
+.table-card img {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+}
+
+.table-card h6 {
+  margin: 2px 0;
+  font-weight: 600;
+  color: #333;
+  font-size: 0.8rem;
+}
+
+.table-status {
+  font-size: 0.65rem;
+  padding: 1px 4px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.table-status.available {
+  background: #28a745;
+  color: white;
+}
+
+.table-status.occupied {
+  background: #dc3545;
+  color: white;
+}
+
+.bill-content {
+  display: grid;
+  grid-template-columns: 0.9fr 340px 300px;
+  gap: 20px;
+  padding: 30px;
+  background: white;
+  min-height: 500px;
+}
+
+/* Left Side - Bill Summary */
+.bill-summary-section {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.bill-summary-header {
+  background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+  color: white;
+  padding: 8px;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.bill-table-container {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.bill-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.bill-table th {
+  background: #f8f9fa;
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+  color: #495057;
+  border-bottom: 2px solid #dee2e6;
+}
+
+.bill-table td {
+  padding: 12px;
+  border-bottom: 1px solid #e9ecef;
+  color: #495057;
+}
+
+.bill-table tbody tr:hover {
+  background: #f8f9fa;
+}
+
+.bill-table .text-end {
+  text-align: right;
+}
+
+.bill-table .text-start {
+  text-align: left;
+}
+
+.bill-totals {
+  background: #f8f9fa;
+  padding: 20px;
+  border-top: 2px solid #dee2e6;
+}
+
+.total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.total-row:last-child {
+  border-bottom: none;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #28a745;
+}
+
+.total-row .label {
+  font-weight: 600;
+  color: #495057;
+}
+
+.total-row .value {
+  font-weight: 600;
+  color: #28a745;
+}
+
+/* Right Side - Payment & Customer Info */
+.payment-section,
+.discount-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.discount-column {
+  max-width: 320px;
+}
+
+.payment-card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.payment-card-header {
+  background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+  color: white;
+  padding: 8px 20px;
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.payment-card-body {
+  padding: 20px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #495057;
+  font-size: 0.9rem;
+}
+
+.form-control {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #e9ecef;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  transition: border-color 0.3s ease;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: #17a2b8;
+  box-shadow: 0 0 0 3px rgba(23, 162, 184, 0.1);
+}
+
+.form-select {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #e9ecef;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: white;
+  cursor: pointer;
+  transition: border-color 0.3s ease;
+}
+
+.form-select:focus {
+  outline: none;
+  border-color: #17a2b8;
+  box-shadow: 0 0 0 3px rgba(23, 162, 184, 0.1);
+}
+
+.discount-controls {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+}
+
+.discount-input {
+  flex: 1;
+}
+
+.discount-type-select {
+  width: 120px;
+}
+
+.change-money {
+  background: #f8f9fa;
+  border: 2px solid #e9ecef;
+  color: #495057;
+  font-weight: 600;
+}
+
+.change-money.positive {
+  border-color: #28a745;
+  color: #28a745;
+}
+
+.change-money.negative {
+  border-color: #dc3545;
+  color: #dc3545;
+}
+
+.action-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.btn {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 0.9rem;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+  color: white;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+  color: white;
+}
+
+.btn-success:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+}
+
+.btn-info {
+  background: linear-gradient(135deg, #17a2b8 0%, #117a8b 100%);
+  color: white;
+}
+
+.btn-info:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(23, 162, 184, 0.3);
+}
+
+.btn-warning {
+  background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+  color: #212529;
+}
+
+.btn-warning:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
+}
+
+.btn-full-width {
+  grid-column: 1 / -1;
+}
+
+.customer-info-card {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border: 2px solid #dee2e6;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.customer-info-header {
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 15px;
+  font-size: 1.1rem;
+}
+
+.customer-detail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.customer-detail:last-child {
+  border-bottom: none;
+}
+
+.customer-detail .label {
+  font-weight: 600;
+  color: #6c757d;
+}
+
+.customer-detail .value {
+  font-weight: 600;
+  color: #495057;
+}
+
+.empty-table-message {
+  text-align: center;
+  padding: 40px;
+  color: #6c757d;
+  font-size: 1.1rem;
+}
+
+.loading-message {
+  text-align: center;
+  padding: 20px;
+  color: #6c757d;
+  font-style: italic;
+}
+
+.checkbill-modal-surface {
+  background:
+    radial-gradient(circle at top left, rgba(249, 115, 22, 0.08), transparent 22%),
+    radial-gradient(circle at top right, rgba(20, 184, 166, 0.06), transparent 18%),
+    linear-gradient(180deg, #fffdfa 0%, #f8f4ed 100%);
+}
+
+.checkbill-tables-card.ant-card {
+  border: 1px solid #eadfce;
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fffdf8 0%, #f7f3ec 100%);
+  box-shadow: 0 16px 32px rgba(118, 92, 61, 0.08);
+}
+
+.checkbill-tables-card--minimal.ant-card {
+  border: 1px solid #e6edf7;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(15, 45, 84, 0.06);
+}
+
+.checkbill-tables-card--minimal .ant-card-body {
+  padding: 14px;
+}
+
+.checkbill-tables-card .ant-card-body {
+  padding: 18px;
+}
+
+.checkbill-tables-card__topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.checkbill-tables-card--minimal .checkbill-tables-card__topbar {
+  align-items: center;
+}
+
+.checkbill-tables-card__heading-wrap {
+  min-width: 0;
+}
+
+.checkbill-tables-card__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #fce7d6;
+  color: #9a3412;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.checkbill-tables-card__title {
+  margin: 10px 0 0;
+  font-size: 1.3rem;
+  line-height: 1.1;
+  font-weight: 800;
+  color: #1f2937;
+}
+
+.checkbill-tables-card--minimal .checkbill-tables-card__title {
+  margin: 0;
+  font-size: 1.12rem;
+  color: #1f2937;
+}
+
+.checkbill-tables-card__subtitle {
+  margin: 8px 0 0;
+  max-width: 620px;
+  color: #6b7280;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.checkbill-tables-card--minimal .checkbill-tables-card__subtitle {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 0.84rem;
+}
+
+.checkbill-tables-card__actions {
+  flex-wrap: wrap;
+}
+
+.checkbill-mode-button.ant-btn {
+  border-radius: 14px;
+  border: 1px solid #ddcfbc;
+  background: rgba(255, 255, 255, 0.8);
+  color: #4b5563;
+  box-shadow: none;
+}
+
+.checkbill-tables-card--minimal .checkbill-mode-button.ant-btn {
+  border-radius: 10px;
+  border-color: #d8e4f3;
+  background: #ffffff;
+  color: #2f4f79;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 36px;
+  min-width: 92px;
+}
+
+.checkbill-tables-card--minimal .checkbill-mode-button.ant-btn:hover,
+.checkbill-tables-card--minimal .checkbill-mode-button.ant-btn:focus {
+  border-color: #9ec0ea;
+  color: #1d3f70;
+  background: #f5f9ff;
+}
+
+.checkbill-tables-card--minimal .checkbill-mode-button--active.ant-btn,
+.checkbill-tables-card--minimal .checkbill-mode-button--active.ant-btn.ant-btn-primary {
+  border-color: #4f88da;
+  background: #4f88da;
+  color: #fff;
+  box-shadow: none;
+}
+
+.checkbill-mode-button.ant-btn:hover,
+.checkbill-mode-button.ant-btn:focus {
+  border-color: #f59e0b;
+  color: #9a3412;
+}
+
+.checkbill-mode-button--active.ant-btn,
+.checkbill-mode-button--active.ant-btn.ant-btn-primary {
+  border-color: #ea580c;
+  background: linear-gradient(135deg, #f97316, #fb923c);
+  color: #fff;
+  box-shadow: 0 14px 26px rgba(249, 115, 22, 0.24);
+}
+
+.checkbill-tables-card__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.checkbill-tables-stat {
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid #eadfce;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.checkbill-tables-stat__value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #1f2937;
+}
+
+.checkbill-tables-stat__label {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.checkbill-tables-stat--free {
+  background: linear-gradient(180deg, #eefaf5 0%, #f8fffc 100%);
+}
+
+.checkbill-tables-stat--busy {
+  background: linear-gradient(180deg, #fdf0ee 0%, #fff9f8 100%);
+}
+
+.checkbill-tables-stat--selected {
+  background: linear-gradient(180deg, #eef6ff 0%, #f9fcff 100%);
+}
+
+.checkbill-selection-tag.ant-tag {
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.checkbill-split-toolbar .ant-btn {
+  border-radius: 12px;
+}
+
+.checkbill-tables-grid {
+  scrollbar-width: thin;
+  scrollbar-color: #d7cab8 transparent;
+}
+
+.checkbill-tables-grid::-webkit-scrollbar {
+  width: 8px;
+}
+
+.checkbill-tables-grid::-webkit-scrollbar-thumb {
+  background: #d7cab8;
+  border-radius: 999px;
+}
+
+.checkbill-table-tile {
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid #ddd2c2;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  position: relative;
+  box-shadow: 0 10px 20px rgba(120, 92, 55, 0.08);
+}
+
+.checkbill-tables-card--minimal .checkbill-table-tile {
+  border-radius: 10px;
+  border-color: #dfe8f5;
+  box-shadow: none;
+  padding: 10px;
+}
+
+.checkbill-tables-card--minimal .checkbill-table-tile:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 12px rgba(30, 66, 112, 0.1);
+}
+
+.checkbill-tables-card--minimal .checkbill-table-tile--free {
+  background: #f4fbf7;
+  border-color: #d3ebdd;
+}
+
+.checkbill-tables-card--minimal .checkbill-table-tile--busy {
+  background: #fff5f5;
+  border-color: #f3d2d2;
+}
+
+.checkbill-tables-card--minimal .checkbill-table-tile--active {
+  background: #edf5ff;
+  border-color: #9dc0eb;
+}
+
+.checkbill-tables-card--minimal .checkbill-table-tile--merge-selected {
+  background: #edf5ff;
+  border-color: #7ca8df;
+  box-shadow: 0 8px 14px rgba(79, 136, 218, 0.16);
+}
+
+.checkbill-tables-card--minimal .checkbill-table-tile__name {
+  font-size: 0.9rem;
+}
+
+.checkbill-tables-card--minimal .checkbill-table-tile__caption {
+  margin-top: 5px;
+  font-size: 0.7rem;
+}
+
+.checkbill-table-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px rgba(120, 92, 55, 0.12);
+}
+
+.checkbill-table-tile--free {
+  background: linear-gradient(180deg, #f3fbf7 0%, #e7f6ee 100%);
+  border-color: #cfe6d7;
+}
+
+.checkbill-table-tile--busy {
+  background: linear-gradient(180deg, #fff5f2 0%, #fde8e4 100%);
+  border-color: #f0cbc3;
+}
+
+.checkbill-table-tile--active {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fff8e9 0%, #ffefc7 100%);
+}
+
+.checkbill-table-tile--merge-selected {
+  border-color: #2563eb;
+  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+  box-shadow: 0 18px 30px rgba(37, 99, 235, 0.16);
+}
+
+.checkbill-table-tile__topline {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.checkbill-table-tile__name {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: 0.01em;
+}
+
+.checkbill-table-tile__check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.checkbill-table-tile__status .ant-badge-status-text {
+  color: #4b5563;
+  font-weight: 700;
+}
+
+.checkbill-table-tile__caption {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+.checkbill-tables-empty {
+  min-height: 156px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px dashed #dbcdb8;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.76), rgba(251, 245, 235, 0.96));
+}
+
+.checkbill-tables-empty__spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid #f2e6d5;
+  border-top-color: #f97316;
+  animation: checkbill-spin 0.9s linear infinite;
+}
+
+.checkbill-tables-empty__title {
+  margin-top: 12px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #374151;
+}
+
+.checkbill-tables-empty__text {
+  margin-top: 6px;
+  color: #6b7280;
+  font-size: 0.86rem;
+}
+
+@keyframes checkbill-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+  .bill-content {
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: auto;
+  }
+
+  .discount-column {
+    max-width: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .bill-content {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  
+  .payment-section,
+  .discount-column {
+    order: initial;
+  }
+}
+
+@media (max-width: 768px) and (min-width: 481px) {
+  .tables-grid {
+    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+    gap: 6px;
+  }
+  
+  .table-card {
+    padding: 6px;
+    min-height: 65px;
+  }
+  
+  .table-card img {
+    width: 22px;
+    height: 22px;
+    margin-bottom: 3px;
+  }
+  
+  .table-card h6 {
+    font-size: 0.75rem;
+    margin: 1px 0;
+  }
+  
+  .table-status {
+    font-size: 0.62rem;
+    padding: 1px 3px;
+  }
+  
+  .tables-section {
+    padding: 12px 15px;
+  }
+}
+
+@media (max-width: 768px) {
+  .bill-modal-container {
+    margin: 10px;
+    border-radius: 8px;
+  }
+
+  .checkbill-tables-card__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .checkbill-tables-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important;
+  }
+  
+  .bill-modal-header {
+    padding: 15px 20px;
+  }
+  
+  .bill-modal-title {
+    font-size: 1.3rem;
+  }
+  
+  .tables-section {
+    padding: 15px 20px;
+  }
+  
+  .tables-grid {
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 10px;
+  }
+  
+  .bill-content {
+    padding: 20px;
+  }
+  
+  .action-buttons {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .checkbill-tables-card__topbar {
+    flex-direction: column;
+  }
+
+  .checkbill-tables-card__actions {
+    width: 100%;
+  }
+
+  .checkbill-mode-button.ant-btn {
+    flex: 1;
+  }
+
+  .checkbill-tables-card__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .bill-modal-header {
+    flex-direction: column;
+    gap: 15px;
+    text-align: center;
+  }
+  
+  .bill-modal-actions {
+    justify-content: center;
+  }
+  
+  .tables-grid {
+    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+    gap: 6px;
+  }
+  
+  .table-card {
+    padding: 6px;
+    min-height: 60px;
+  }
+  
+  .table-card img {
+    width: 20px;
+    height: 20px;
+    margin-bottom: 2px;
+  }
+  
+  .table-card h6 {
+    font-size: 0.7rem;
+    margin: 1px 0;
+  }
+  
+  .table-status {
+    font-size: 0.6rem;
+    padding: 1px 3px;
+  }
+  
+  .bill-content {
+    padding: 15px;
+  }
+  
+  .payment-card-body {
+    padding: 15px;
+  }
+}
+
+/* Merge Tables Functionality Styles */
+.selected-for-merge {
+  border: 3px solid #28a745 !important;
+  background-color: #d4edda !important;
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3) !important;
+}
+
+.selected-for-merge::after {
+  content: "✓";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background: #28a745;
+  color: white;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.active-table {
+  border: 3px solid #007bff !important;
+  background-color: #e3f2fd !important;
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3) !important;
+}
+
+.table-card {
+  position: relative;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.table-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.btn {
+  border: none;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-info {
+  background-color: #17a2b8;
+  color: white;
+}
+
+.btn-info:hover {
+  background-color: #138496;
+}
+
+.btn-warning {
+  background-color: #ffc107;
+  color: #212529;
+}
+
+.btn-warning:hover {
+  background-color: #e0a800;
+}
+
+.btn-success {
+  background-color: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background-color: #218838;
+}
+
+/* Soft Color Styling for Cards */
+.customer-card {
+  background-color: #f5f7fa !important;
+  border-color: #e8eef5 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+}
+
+.customer-card .ant-card-head {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e8eef5 !important;
+}
+
+.payment-info-card {
+  background-color: #faf9f7 !important;
+  border-color: #f0ede8 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+}
+
+.payment-info-card .ant-card-head {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #f0ede8 !important;
+}
+
+.discount-options-card {
+  background: linear-gradient(135deg, #f0f5ff 0%, #e6f4ff 100%) !important;
+  border: 1px solid #b6e1ff !important;
+  box-shadow: 0 2px 12px rgba(24, 144, 255, 0.08) !important;
+}
+
+.tables-compact-card .ant-card-body {
+  padding: 12px !important;
+}
+
+.discount-options-card .ant-card-body {
+  padding: 12px !important;
+}
+
+.discount-options-card .ant-card-head {
+  background-color: transparent !important;
+  border-bottom: none !important;
+}
+
+.payment-method-card {
+  background: linear-gradient(135deg, #fff7e6 0%, #ffe8cc 100%) !important;
+  border: 1px solid #ffd591 !important;
+  box-shadow: 0 2px 12px rgba(250, 140, 22, 0.08) !important;
+}
+
+.payment-method-card .ant-card-head {
+  background-color: transparent !important;
+  border-bottom: none !important;
+}
+
+.change-display {
+  padding: 12px 8px !important;
+  border-radius: 6px !important;
+  background-color: #f6ffed !important;
+  border: 1px solid #b7eb8f !important;
+  transition: all 0.3s ease !important;
+}
+
+.change-display:hover {
+  box-shadow: 0 2px 8px rgba(82, 196, 26, 0.1) !important;
+}
+
+/* Action Card */
+.action-card {
+  background-color: #fafafa !important;
+  border-color: #f0f0f0 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* Ant Design Input and Select Soft Colors */
+.customer-card .ant-input,
+.payment-info-card .ant-input,
+.discount-options-card .ant-input {
+  background-color: #ffffff !important;
+  border-color: #d9d9d9 !important;
+  transition: all 0.3s ease !important;
+}
+
+.customer-card .ant-input:focus,
+.payment-info-card .ant-input:focus,
+.discount-options-card .ant-input:focus {
+  background-color: #fafafa !important;
+  border-color: #1890ff !important;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.1) !important;
+}
+
+.discount-options-card .ant-select-selector {
+  background-color: #ffffff !important;
+  border-color: #d9d9d9 !important;
+}
+
+.discount-options-card .ant-select-selector:focus,
+.discount-options-card .ant-select-focused .ant-select-selector {
+  border-color: #1890ff !important;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.1) !important;
+}
+
+/* Button Soft Colors */
+.discount-options-card .ant-btn {
+  font-weight: 500 !important;
+  border-radius: 6px !important;
+  transition: all 0.3s ease !important;
+}
+
+.payment-method-card .ant-btn {
+  font-weight: 500 !important;
+  border-radius: 6px !important;
+  transition: all 0.3s ease !important;
+  min-height: 32px !important;
+}
+
+.ant-btn:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+}
+
+/* CheckBillModalAnt - Ant style blue/white theme */
+.checkbill-ant-theme.checkbill-modal-surface {
+  background:
+    radial-gradient(circle at top left, rgba(229, 240, 255, 0.85), transparent 26%),
+    linear-gradient(180deg, #f7fbff 0%, #f1f7ff 100%) !important;
+}
+
+.checkbill-ant-theme .ant-card {
+  background: #ffffff !important;
+  border-color: #dbe8f9 !important;
+  box-shadow: 0 4px 16px rgba(25, 76, 145, 0.08) !important;
+}
+
+.checkbill-ant-theme .checkbill-tables-card.ant-card,
+.checkbill-ant-theme .checkbill-tables-card--minimal.ant-card {
+  background: #ffffff !important;
+  border-color: #d5e4f8 !important;
+  box-shadow: 0 6px 16px rgba(37, 82, 147, 0.08) !important;
+}
+
+.checkbill-ant-theme .ant-input,
+.checkbill-ant-theme .ant-input-number,
+.checkbill-ant-theme .ant-select-selector,
+.checkbill-ant-theme .ant-input-affix-wrapper {
+  border-color: #c9dcf7 !important;
+  background: #fcfeff !important;
+}
+
+.checkbill-ant-theme .ant-input:focus,
+.checkbill-ant-theme .ant-input-number-focused,
+.checkbill-ant-theme .ant-select-focused .ant-select-selector,
+.checkbill-ant-theme .ant-input-affix-wrapper-focused {
+  border-color: #6fa0e4 !important;
+  box-shadow: 0 0 0 2px rgba(111, 160, 228, 0.2) !important;
+}
+
+.checkbill-ant-theme .ant-btn {
+  border-radius: 8px !important;
+  min-height: 38px;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+.checkbill-ant-theme .ant-btn.ant-btn-default {
+  background: #ffffff !important;
+  border-color: #b8d0f2 !important;
+  color: #1f4f8f !important;
+}
+
+.checkbill-ant-theme .ant-btn.ant-btn-default:hover,
+.checkbill-ant-theme .ant-btn.ant-btn-default:focus {
+  background: #eef5ff !important;
+  border-color: #82ace3 !important;
+  color: #184278 !important;
+}
+
+.checkbill-ant-theme .ant-btn.ant-btn-primary {
+  background: #1677ff !important;
+  border-color: #1677ff !important;
+  color: #ffffff !important;
+}
+
+.checkbill-ant-theme .ant-btn.ant-btn-primary:hover,
+.checkbill-ant-theme .ant-btn.ant-btn-primary:focus {
+  background: #0958d9 !important;
+  border-color: #0958d9 !important;
+  color: #ffffff !important;
+}
+
+.checkbill-ant-theme .ant-btn.ant-btn-dangerous,
+.checkbill-ant-theme .ant-btn.ant-btn-dangerous.ant-btn-default {
+  background: #ffffff !important;
+  border-color: #ff8b8b !important;
+  color: #d43838 !important;
+}
+
+.checkbill-ant-theme .ant-btn.ant-btn-dangerous:hover,
+.checkbill-ant-theme .ant-btn.ant-btn-dangerous:focus {
+  background: #fff3f3 !important;
+  border-color: #ff6f6f !important;
+  color: #c92a2a !important;
+}
+
+.checkbill-ant-theme .checkbill-mode-button.ant-btn {
+  border-color: #b8d0f2 !important;
+  color: #1f4f8f !important;
+  background: #ffffff !important;
+}
+
+.checkbill-ant-theme .checkbill-mode-button--active.ant-btn,
+.checkbill-ant-theme .checkbill-mode-button--active.ant-btn.ant-btn-primary {
+  border-color: #1677ff !important;
+  background: #1677ff !important;
+  color: #ffffff !important;
+}
+
+.checkbill-ant-theme .checkbill-table-tile--active,
+.checkbill-ant-theme .checkbill-table-tile--merge-selected {
+  border-color: #87b2ea !important;
+  background: #edf5ff !important;
+}

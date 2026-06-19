@@ -1,0 +1,137 @@
+.shop-subscription-page {
+  min-height: 100vh;
+  padding: 24px 0;
+  background: linear-gradient(160deg, #f4f7fb 0%, #eef4f7 45%, #f9f6ef 100%);
+}
+
+.shop-subscription-header h2 {
+  margin: 0;
+  color: #1d3557;
+  font-weight: 700;
+}
+
+.shop-subscription-header p {
+  margin: 6px 0 18px;
+  color: #5f6c7b;
+}
+
+.shop-subscription-card {
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid #e3e8ef;
+  box-shadow: 0 8px 18px rgba(31, 52, 79, 0.08);
+  padding: 18px;
+}
+
+.stat-card .label {
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  color: #687787;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.stat-card h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #1f2a37;
+}
+
+.stat-card small {
+  color: #6c7a89;
+}
+
+.stat-card.paid {
+  border-left: 4px solid #2a9d8f;
+}
+
+.stat-card.due {
+  border-left: 4px solid #f4a261;
+}
+
+.stat-card.overdue {
+  border-left: 4px solid #e76f51;
+}
+
+.detail-panel h5 {
+  color: #23394d;
+  font-weight: 700;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.detail-grid > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-label {
+  font-size: 0.78rem;
+  color: #738496;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+}
+
+.detail-value {
+  font-size: 0.96rem;
+  color: #1f2d3d;
+  font-weight: 600;
+}
+
+.subscription-table thead th {
+  white-space: nowrap;
+  color: #3b4b5a;
+  font-size: 0.85rem;
+}
+
+.status-chip {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.status-chip.completed {
+  background: #d8f3dc;
+  color: #1b6f36;
+}
+
+.status-chip.pending {
+  background: #ffe8cc;
+  color: #b45309;
+}
+
+.status-chip.failed,
+.status-chip.cancelled,
+.status-chip.overdue,
+.status-chip.expired {
+  background: #fde2e4;
+  color: #b42318;
+}
+
+.shop-subscription-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #ebedf0;
+  border-top: 3px solid #457b9d;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@media (max-width: 767px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
