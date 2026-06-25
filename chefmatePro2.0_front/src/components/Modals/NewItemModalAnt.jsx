@@ -38,11 +38,12 @@ const NewItemModalAnt = ({ isOpen, onClose, onItemAdded }) => {
   const [subCategories, setSubCategories] = useState([]);
   const [taxes, setTaxes] = useState([]);
   const [unitsList, setUnitsList] = useState([]);
-  
+  const [stockableItems, setStockableItems] = useState([]);
+
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showUnitConfig, setShowUnitConfig] = useState(false);
   const [unitType, setUnitType] = useState('simple');
-  
+
   const [productUnits, setProductUnits] = useState([]);
   const [images, setImages] = useState([]);
 
@@ -54,15 +55,17 @@ const NewItemModalAnt = ({ isOpen, onClose, onItemAdded }) => {
 
   const fetchInitialData = async () => {
     try {
-      const [categoriesData, taxesData, unitsData] = await Promise.all([
+      const [categoriesData, taxesData, unitsData, stockableItemsData] = await Promise.all([
         fetchData("categories", null, "id", {}),
         fetchData("taxes", null, "id", {}),
-        fetchData("units", null, "id", {})
+        fetchData("units", null, "id", {}),
+        fetchData("items", null, "id", { isstockable: "1" })
       ]);
-      
+
       setCategories(categoriesData || []);
       setTaxes(taxesData || []);
       setUnitsList(unitsData || []);
+      setStockableItems(Array.isArray(stockableItemsData) ? stockableItemsData : []);
     } catch (error) {
       message.error("Failed to fetch initial data: " + error.message);
     }
@@ -161,7 +164,8 @@ const NewItemModalAnt = ({ isOpen, onClose, onItemAdded }) => {
         description: values.desc,
         isstockable: values.isstockable ? 1 : 0,
         mrp: values.mrp || 0,
-        offerprice: values.offerprice || 0
+        offerprice: values.offerprice || 0,
+        linked_stock_item_id: values.linked_stock_item_id || null
       };
 
       const itemResponse = await axios.post(
@@ -576,6 +580,27 @@ const NewItemModalAnt = ({ isOpen, onClose, onItemAdded }) => {
                   </Form.Item>
                 </Col>
               )}
+
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  label="Share Stock With"
+                  name="linked_stock_item_id"
+                  tooltip="Use this when the same physical stock is also listed under another item (e.g. Beer listed separately under Beer category and Lady Drink category). Adding/selling stock on either listing will update both."
+                >
+                  <Select
+                    placeholder="None - tracks its own stock"
+                    allowClear
+                    showSearch
+                    optionFilterProp="children"
+                  >
+                    {stockableItems.map((it) => (
+                      <Option key={it.id} value={it.id}>
+                        {it.iname || it.item_name || it.name}
+                      </Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
             </Row>
 
             {unitType === 'convertible' && productUnits.length > 0 && (

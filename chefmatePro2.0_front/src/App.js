@@ -96,6 +96,7 @@ import PrinterConfiguration from './views/settings/printerConfiguration';
 import DeviceManagement from './views/settings/deviceManagement';
 import DeviceAuthSettings from './views/settings/deviceAuthSettings';
 import DeviceUuidManagement from './views/settings/deviceUuidManagement';
+import ResetInvoiceNumbering from './views/settings/resetInvoiceNumbering';
 import Taxes from './views/master/taxes';
 import Units from './views/master/units';
 
@@ -458,6 +459,11 @@ function AppRoutes() {
           <Route path="/setting/deviceuuidmanagement" element={
             <FeatureProtectedRoute route="/setting/deviceuuidmanagement">
               <PrivateRoute><DeviceUuidManagement /></PrivateRoute>
+            </FeatureProtectedRoute>
+          } />
+          <Route path="/setting/reset-invoice-numbering" element={
+            <FeatureProtectedRoute route="/setting/reset-invoice-numbering">
+              <ResetInvoiceNumbering />
             </FeatureProtectedRoute>
           } />
           <Route path="/reports/loginattempts" element={

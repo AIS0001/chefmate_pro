@@ -17,7 +17,9 @@ import {
   Typography,
   Empty,
   Divider,
-  Alert
+  Alert,
+  Modal,
+  Input
 } from "antd";
 import {
   DownloadOutlined,
@@ -25,11 +27,13 @@ import {
   ReloadOutlined,
   DollarOutlined,
   ShoppingCartOutlined,
-  CheckCircleOutlined
+  CheckCircleOutlined,
+  WarningOutlined
 } from "@ant-design/icons";
 import Layout from "../../layout/Layout";
 import Header from "../../components/Header";
 import { getHeaders } from "../../utility/getHeader";
+import { getUserType } from "../../utility/auth";
 import fetchData from "../../functions/fetchData";
 import dayjs from "dayjs";
 import jsPDF from "jspdf";
@@ -39,9 +43,17 @@ const { Option } = Select;
 const { Text } = Typography;
 const { RangePicker } = DatePicker;
 
+const STOCK_RESET_ALLOWED_TYPES = ["manager", "admin", "super_admin"];
+
 export default function StockReportsAnt() {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("closing-stock");
+
+  // Reset All Stock states
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState("");
+  const [resetting, setResetting] = useState(false);
+  const canResetStock = STOCK_RESET_ALLOWED_TYPES.includes((getUserType() || "").toLowerCase());
 
   // Closing Stock Report States
   const [closingStockData, setClosingStockData] = useState([]);
@@ -242,6 +254,24 @@ export default function StockReportsAnt() {
     }
   }, [activeTab]);
 
+  const handleResetAllStock = async () => {
+    if (resetConfirmText !== "RESET") return;
+    try {
+      setResetting(true);
+      const response = await axios.post("/stock/reset-all", { confirm: "RESET" }, getHeaders());
+      if (response.data?.success) {
+        message.success(response.data.message || "All stock reset to 0");
+        setResetModalOpen(false);
+        setResetConfirmText("");
+        fetchClosingStockReport();
+      }
+    } catch (error) {
+      message.error("Failed to reset stock: " + (error.response?.data?.message || error.message));
+    } finally {
+      setResetting(false);
+    }
+  };
+
   const fetchProducts = async () => {
     try {
       const items = await fetchData("items", null, "id", { isstockable: "1" });
@@ -422,6 +452,15 @@ export default function StockReportsAnt() {
                           >
                             Export PDF
                           </Button>
+                          {canResetStock && (
+                            <Button
+                              danger
+                              icon={<WarningOutlined />}
+                              onClick={() => setResetModalOpen(true)}
+                            >
+                              Reset All Stock to 0
+                            </Button>
+                          )}
                         </Space>
                       </Col>
                     </Row>
@@ -620,6 +659,35 @@ export default function StockReportsAnt() {
           ]}
         />
       </Card>
+
+      <Modal
+        title={<span><WarningOutlined style={{ color: "#ff4d4f", marginRight: 8 }} />Reset All Stock to 0</span>}
+        open={resetModalOpen}
+        onCancel={() => {
+          setResetModalOpen(false);
+          setResetConfirmText("");
+        }}
+        onOk={handleResetAllStock}
+        okText="Reset All Stock"
+        okButtonProps={{ danger: true, disabled: resetConfirmText !== "RESET", loading: resetting }}
+        cancelText="Cancel"
+      >
+        <Alert
+          type="error"
+          showIcon
+          message="This cannot be undone"
+          description="Every item's current and reserved stock quantity for this shop will be set to 0. A record of the previous quantities is kept in the stock transaction history, but you will need to add stock again manually to restock."
+          style={{ marginBottom: 16 }}
+        />
+        <Text>Type <Text strong>RESET</Text> below to confirm:</Text>
+        <Input
+          style={{ marginTop: 8 }}
+          placeholder="Type RESET to confirm"
+          value={resetConfirmText}
+          onChange={(e) => setResetConfirmText(e.target.value)}
+          onPressEnter={handleResetAllStock}
+        />
+      </Modal>
     </Layout>
   );
 }

@@ -114,32 +114,32 @@ class ReportsService {
     return _getList('/fetchdata/day_close_summary/id/close_date=$enc$shop');
   }
 
-  Future<bool> cancelBill(dynamic billId, String reason) async {
+  /// Cancels a bill the same way the web app does: POST /stock/cancel-bill/:id,
+  /// which reverts the stock deducted for it and marks the bill + its
+  /// order_items cancelled in one backend transaction (see
+  /// stockController.cancelBillStock). [isCreditBill] mirrors React's
+  /// confirmCancelBill - credit-paid bills also get their ledger entry removed.
+  Future<bool> cancelBill(dynamic billId, String reason, {bool isCreditBill = false}) async {
     try {
-      final sp = await _shopParams();
-      final r = await http.put(
-        _uri('/updatedata/final_bill'),
+      final r = await http.post(
+        _uri('/stock/cancel-bill/$billId'),
         headers: await _headers(),
-        body: jsonEncode({
-          ...sp,
-          'updatedFields': {
-            'status': 2,
-            'remark': reason.isEmpty ? 'Cancelled' : reason,
-          },
-          'where': {'id': billId},
-        }),
+        body: jsonEncode({'reason': reason.isEmpty ? 'Cancelled' : reason}),
       );
-      // Mirror the order_items cancellation (same as React confirmCancelBill)
-      await http.put(
-        _uri('/updatedata/order_items'),
-        headers: await _headers(),
-        body: jsonEncode({
-          ...sp,
-          'updatedFields': {'status': 2},
-          'where': {'invoice_number': '$billId'},
-        }),
-      );
-      return r.statusCode == 200;
+      if (r.statusCode != 200) return false;
+
+      if (isCreditBill) {
+        try {
+          await http.delete(
+            _uri('/deletebyid/ledger_entries/transaction_id/$billId'),
+            headers: await _headers(),
+          );
+        } catch (_) {
+          // Non-fatal - bill is still cancelled, same as React's behavior.
+        }
+      }
+
+      return true;
     } catch (_) {}
     return false;
   }

@@ -6,6 +6,9 @@
 const stockService = require('../services/stockService');
 const { validationResult } = require('express-validator');
 const { db, format } = require('../config/dbconnection');
+const { requireShopId } = require('../helpers/shopScope');
+
+const STOCK_RESET_ALLOWED_TYPES = ['manager', 'admin', 'super_admin'];
 
 class StockController {
   /**
@@ -555,7 +558,7 @@ class StockController {
       const { categoryId, minStock } = req.query;
 
       let query = `
-        SELECT 
+        SELECT
           i.id,
           i.iname as product_name,
           i.min_stock,
@@ -564,7 +567,8 @@ class StockController {
           pu.ml_capacity,
           sb.current_quantity,
           sb.reserved_quantity,
-          sb.available_quantity
+          sb.available_quantity,
+          (SELECT GROUP_CONCAT(li.iname SEPARATOR ', ') FROM items li WHERE li.linked_stock_item_id = i.id) as also_listed_as
         FROM stock_balance sb
         JOIN product_units pu ON sb.unit_id = pu.id
         JOIN items i ON sb.product_id = i.id
@@ -992,6 +996,122 @@ class StockController {
         success: true,
         message: 'Stock conversions populated successfully',
         productId
+      });
+
+    } catch (error) {
+      res.status(400).json({
+        success: false,
+        message: error.message
+      });
+    }
+  }
+
+  /**
+   * Cancel a bill: revert the stock deducted for it and mark the bill and
+   * its order items cancelled.
+   * POST /api/stock/cancel-bill/:billId
+   */
+  async cancelBillStock(req, res) {
+    try {
+      const { billId } = req.params;
+      const { reason = 'Cancelled' } = req.body;
+      const userId = req.user?.id || null;
+
+      const [billRows] = await db.query(
+        'SELECT id, status, inv_number, shop_id FROM final_bill WHERE id = ?',
+        [billId]
+      );
+
+      if (billRows.length === 0) {
+        return res.status(404).json({ success: false, message: 'Bill not found' });
+      }
+
+      if (Number(billRows[0].status) === 2) {
+        return res.status(400).json({ success: false, message: 'Bill is already cancelled' });
+      }
+
+      // The bill's own shop_id is always correct - safer than trying to pull
+      // it off req.user/req.query, and required to keep the reversal below
+      // from touching another shop's stock_transactions (see the warning in
+      // reverseStockForReferenceIds about reference_id not being unique).
+      const shopId = billRows[0].shop_id || null;
+
+      // final_bill has no stored link to the order - stock was deducted at
+      // sale time keyed by order_id (the POS order number), so resolve that
+      // through order_items.invoice_number before reversing. Also capture
+      // the creation-time range of this bill's own order_items, so the
+      // reversal can be bound to a tight window around it instead of
+      // matching every stock_transactions row that happens to share the
+      // same (non-unique) order_id.
+      let reversal = { success: true, reversedCount: 0 };
+      if (billRows[0].inv_number) {
+        const [orderRows] = await db.query(
+          'SELECT DISTINCT order_id, created_at FROM order_items WHERE invoice_number = ?',
+          [billRows[0].inv_number]
+        );
+        const orderIds = [...new Set(orderRows.map((r) => r.order_id))];
+        const timestamps = orderRows
+          .map((r) => new Date(r.created_at).getTime())
+          .filter((t) => !Number.isNaN(t));
+        const createdWindow = timestamps.length
+          ? { start: new Date(Math.min(...timestamps)), end: new Date(Math.max(...timestamps)) }
+          : null;
+
+        reversal = await stockService.reverseStockForReferenceIds(orderIds, userId, shopId, createdWindow);
+
+        await db.query('UPDATE order_items SET status = 2 WHERE invoice_number = ?', [billRows[0].inv_number]);
+      }
+
+      await db.query('UPDATE final_bill SET status = 2, remark = ? WHERE id = ?', [reason, billId]);
+
+      res.json({
+        success: true,
+        message: 'Bill cancelled and stock reverted',
+        data: reversal
+      });
+
+    } catch (error) {
+      res.status(400).json({
+        success: false,
+        message: error.message
+      });
+    }
+  }
+
+  /**
+   * Reset every stock balance for the current shop back to 0, so stock can
+   * be added fresh. Restricted to manager/admin/super_admin and requires an
+   * explicit confirmation word in the body to guard against accidental calls.
+   * POST /api/stock/reset-all
+   * Body: { confirm: 'RESET' }
+   */
+  async resetAllStock(req, res) {
+    try {
+      const shopId = requireShopId(req, res);
+      if (shopId === null) return;
+
+      const userType = (req.user?.type || '').toLowerCase();
+      if (!STOCK_RESET_ALLOWED_TYPES.includes(userType)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Only managers/admins can reset all stock.'
+        });
+      }
+
+      if (req.body?.confirm !== 'RESET') {
+        return res.status(400).json({
+          success: false,
+          message: 'Confirmation required: send { confirm: "RESET" }.'
+        });
+      }
+
+      const userId = req.user?.id || null;
+      const result = await stockService.resetAllStock(shopId, userId);
+
+      res.json({
+        success: true,
+        message: `Stock reset to 0 for ${result.resetCount} item/unit row(s).`,
+        data: result
       });
 
     } catch (error) {

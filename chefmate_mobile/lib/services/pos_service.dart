@@ -477,4 +477,92 @@ class PosService {
       }),
     );
   }
+
+  // order_items only persists item_name/catid/subcatid/quantity (no
+  // product_id or unit_id - see insertdatabulk in the backend), so the item
+  // sold has to be re-resolved by name + category before stock can be
+  // deducted at bill time.
+  Future<List<Map<String, dynamic>>> _findItemsByNameAndCategory(
+      String name, int? catId, int? subcatId) async {
+    final enc = Uri.encodeComponent(name);
+    var path = '/fetchdata/items/id/iname=$enc';
+    if (catId != null) path += '&catid=$catId';
+    if (subcatId != null) path += '&subcatid=$subcatId';
+    return _getList(path);
+  }
+
+  /// Deducts stock for every stockable item in a paid bill.
+  /// Returns the names of items that couldn't be auto-deducted (not found,
+  /// not stockable, or sold in an ambiguous unit) so the caller can warn
+  /// the user instead of silently under/over-deducting.
+  ///
+  /// Each deduction is logged with `referenceId` = the order_items row's
+  /// own `order_id` (falling back to [billId] if absent), matching how the
+  /// React POS tags sale deductions (by order number, not final_bill.id -
+  /// final_bill has no stored link back to the order). Cancelling a bill
+  /// later resolves stock to reverse through that same order_id, so this
+  /// has to stay consistent.
+  Future<List<String>> deductStockForBill({
+    required List<Map<String, dynamic>> orderItems,
+    required int billId,
+    required String tableNumber,
+  }) async {
+    final skipped = <String>[];
+
+    for (final row in orderItems) {
+      final name = row['item_name']?.toString() ?? '';
+      final quantity = double.tryParse(row['quantity']?.toString() ?? '') ?? 0;
+      if (name.isEmpty || quantity <= 0) continue;
+
+      final referenceId = int.tryParse(row['order_id']?.toString() ?? '') ?? billId;
+      final catId = int.tryParse(row['catid']?.toString() ?? '');
+      final subcatId = int.tryParse(row['subcatid']?.toString() ?? '');
+
+      try {
+        var matches = await _findItemsByNameAndCategory(name, catId, subcatId);
+        if (matches.isEmpty && catId != null) {
+          // Subcategory match too strict (e.g. row predates subcatid) - retry by category only.
+          matches = await _findItemsByNameAndCategory(name, catId, null);
+        }
+
+        if (matches.length != 1) {
+          skipped.add(name);
+          continue;
+        }
+
+        final item = matches.first;
+        final isStockable = item['isstockable'] == 1 ||
+            item['isstockable'] == true ||
+            '${item['isstockable']}' == '1';
+        if (!isStockable) continue;
+
+        final productId = int.tryParse(item['id']?.toString() ?? '');
+        if (productId == null) {
+          skipped.add(name);
+          continue;
+        }
+
+        final units = await fetchUnits(productId);
+        if (units.length != 1) {
+          // Multiple sale units (convertible/multiple) and the original uom
+          // sold isn't persisted on order_items - can't deduct without
+          // risking the wrong unit, so leave it for manual adjustment.
+          skipped.add(name);
+          continue;
+        }
+
+        await deductStock(
+          productId: productId,
+          unitId: units.first.id,
+          quantity: quantity,
+          referenceId: referenceId,
+          tableNumber: tableNumber,
+        );
+      } catch (_) {
+        skipped.add(name);
+      }
+    }
+
+    return skipped;
+  }
 }

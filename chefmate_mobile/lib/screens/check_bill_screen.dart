@@ -183,11 +183,28 @@ class _CheckBillScreenState extends State<CheckBillScreen> {
       }
 
       final invNo = result['invNumber'] as String? ?? '';
+      final billId = int.tryParse('${result['billId']}');
       print('💾 [DEBUG BILL] Bill saved with invoice: $invNo');
 
       await PosService.instance.updateOrderItemsAfterBill(
           _selectedTable!.name, invNo, setupDate);
       await PosService.instance.updateTableStatus(_selectedTable!.name, 0);
+
+      if (billId != null) {
+        final skippedItems = await PosService.instance.deductStockForBill(
+          orderItems: _items,
+          billId: billId,
+          tableNumber: _selectedTable!.name,
+        );
+        if (skippedItems.isNotEmpty) {
+          _snack(
+            'Stock not auto-adjusted for: ${skippedItems.join(', ')} - update manually',
+            error: true,
+          );
+        }
+      } else {
+        print('⚠️ [DEBUG BILL] No numeric bill id returned - skipping stock deduction');
+      }
 
       // Fetch only occupied tables to refresh the list
       final tables = await PosService.instance.fetchTables(onlyOccupied: true);

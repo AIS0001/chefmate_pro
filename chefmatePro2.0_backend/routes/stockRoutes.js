@@ -481,4 +481,42 @@ router.post(
   stockController.populateConversions
 );
 
+/**
+ * BILL CANCELLATION & REVERSAL ENDPOINTS
+ */
+
+/**
+ * POST /api/stock/cancel-bill/:billId
+ * Cancel a bill: revert stock deducted and mark bill as cancelled
+ * Body: {
+ *   reason?: string (cancellation reason)
+ * }
+ * Example: POST /api/stock/cancel-bill/5
+ */
+router.post(
+  '/cancel-bill/:billId',
+  [
+    param('billId').isInt({ min: 1 }).withMessage('Bill ID must be a positive integer')
+  ],
+  stockController.cancelBillStock
+);
+
+/**
+ * STOCK RESET ENDPOINTS
+ */
+
+/**
+ * POST /api/stock/reset-all
+ * Reset all stock for the shop to 0 (requires manager/admin role)
+ * Body: {
+ *   confirm: 'RESET' (explicit confirmation required)
+ * }
+ * Example: POST /api/stock/reset-all
+ * { "confirm": "RESET" }
+ */
+router.post(
+  '/reset-all',
+  stockController.resetAllStock
+);
+
 module.exports = router;

@@ -7,6 +7,21 @@ const { db } = require('../config/dbconnection');
 
 class StockService {
   /**
+   * Resolve the item id whose stock_balance/stock_transactions rows actually
+   * hold the physical quantity for `productId`. Returns `productId` itself
+   * unless `items.linked_stock_item_id` points elsewhere (a single hop -
+   * linked items should not themselves be linked to another linked item).
+   */
+  async resolveStockProductId(productId) {
+    try {
+      const [rows] = await db.query('SELECT linked_stock_item_id FROM items WHERE id = ?', [productId]);
+      return rows[0]?.linked_stock_item_id || productId;
+    } catch (error) {
+      return productId;
+    }
+  }
+
+  /**
    * Auto-populate stock conversions for a product
    * Calculates conversion factors between all units of a product
    * @param {number} productId - Product ID
@@ -78,13 +93,15 @@ class StockService {
       try {
         // Validate product and unit exist
         const [productCheck] = await connection.query(
-          'SELECT id FROM items WHERE id = ?',
+          'SELECT id, linked_stock_item_id FROM items WHERE id = ?',
           [productId]
         );
-        
+
         if (productCheck.length === 0) {
           throw new Error('Product not found');
         }
+
+        const linkedMasterId = productCheck[0].linked_stock_item_id || null;
 
         const [unitCheck] = await connection.query(
           'SELECT id, unit_name, ml_capacity, conversion_factor, is_base_unit FROM product_units WHERE id = ? AND product_id = ?',
@@ -95,10 +112,13 @@ class StockService {
           throw new Error('Unit not found for this product');
         }
 
-        // Resolve base unit for ML conversion when ml_capacity is missing
+        // Resolve base unit for ML conversion when ml_capacity is missing.
+        // For a linked item the physical pool lives under the master item,
+        // so the base unit (and the stock_balance/stock_transactions rows
+        // below) must be looked up there instead of under productId.
         const [baseUnitRows] = await connection.query(
           'SELECT id, ml_capacity FROM product_units WHERE product_id = ? AND is_base_unit = 1 AND ml_capacity IS NOT NULL LIMIT 1',
-          [productId]
+          [linkedMasterId || productId]
         );
 
         const baseUnit = baseUnitRows[0] || null;
@@ -107,20 +127,38 @@ class StockService {
           : null);
         const totalMlAdded = unitMlCapacity ? quantity * unitMlCapacity : null;
 
+        // Where to actually credit the physical stock: the item's own
+        // (productId, unitId) normally, or the linked master's base unit
+        // when this item shares its stock with another item.
+        let stockProductId = productId;
+        let stockUnitId = unitId;
+        let stockQuantity = quantity;
+        let stockNotes = notes;
+
+        if (linkedMasterId) {
+          if (!baseUnit) {
+            throw new Error('Linked stock item has no base unit configured');
+          }
+          stockProductId = linkedMasterId;
+          stockUnitId = baseUnit.id;
+          stockQuantity = totalMlAdded ? totalMlAdded / baseUnit.ml_capacity : quantity;
+          stockNotes = `${notes} (added via linked item #${productId})`.trim();
+        }
+
         // Record transaction
         await connection.query(
-          `INSERT INTO stock_transactions 
+          `INSERT INTO stock_transactions
            (product_id, transaction_type, unit_id, quantity, reference_type, reference_id, user_id, notes, quantity_in_ml, shop_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
-            productId,
+            stockProductId,
             'ADD',
-            unitId,
-            quantity,
+            stockUnitId,
+            stockQuantity,
             referenceType,
             referenceId,
             userId,
-            notes,
+            stockNotes,
             totalMlAdded,
             shopId
           ]
@@ -129,27 +167,27 @@ class StockService {
         // Update or create stock balance for the added unit
         const [existingBalance] = await connection.query(
           'SELECT id, current_quantity FROM stock_balance WHERE product_id = ? AND unit_id = ?',
-          [productId, unitId]
+          [stockProductId, stockUnitId]
         );
 
         if (existingBalance.length > 0) {
           await connection.query(
             'UPDATE stock_balance SET current_quantity = current_quantity + ? WHERE product_id = ? AND unit_id = ?',
-            [quantity, productId, unitId]
+            [stockQuantity, stockProductId, stockUnitId]
           );
         } else {
           await connection.query(
             'INSERT INTO stock_balance (product_id, unit_id, current_quantity) VALUES (?, ?, ?)',
-            [productId, unitId, quantity]
+            [stockProductId, stockUnitId, stockQuantity]
           );
         }
 
         // Auto-update all other units based on ML conversion (for liquor products)
         if (totalMlAdded) {
-          // Get all other units for this product
+          // Get all other units for the product that actually owns the pool
           const [allUnits] = await connection.query(
             'SELECT id, unit_name, ml_capacity, conversion_factor, is_base_unit FROM product_units WHERE product_id = ? AND id != ?',
-            [productId, unitId]
+            [stockProductId, stockUnitId]
           );
 
           // Update stock balance for each unit based on ML capacity
@@ -163,22 +201,22 @@ class StockService {
             }
 
             const quantityInThisUnit = Math.floor(totalMlAdded / unitMl);
-            
+
             if (quantityInThisUnit > 0) {
               const [unitBalance] = await connection.query(
                 'SELECT id FROM stock_balance WHERE product_id = ? AND unit_id = ?',
-                [productId, unit.id]
+                [stockProductId, unit.id]
               );
 
               if (unitBalance.length > 0) {
                 await connection.query(
                   'UPDATE stock_balance SET current_quantity = current_quantity + ? WHERE product_id = ? AND unit_id = ?',
-                  [quantityInThisUnit, productId, unit.id]
+                  [quantityInThisUnit, stockProductId, unit.id]
                 );
               } else {
                 await connection.query(
                   'INSERT INTO stock_balance (product_id, unit_id, current_quantity) VALUES (?, ?, ?)',
-                  [productId, unit.id, quantityInThisUnit]
+                  [stockProductId, unit.id, quantityInThisUnit]
                 );
               }
             }
@@ -224,6 +262,12 @@ class StockService {
       await connection.beginTransaction();
 
       try {
+        const [productCheck] = await connection.query(
+          'SELECT id, linked_stock_item_id FROM items WHERE id = ?',
+          [productId]
+        );
+        const linkedMasterId = productCheck[0]?.linked_stock_item_id || null;
+
         // Get unit details for ML calculation
         const [unitCheck] = await connection.query(
           'SELECT id, unit_name, ml_capacity, conversion_factor, is_base_unit FROM product_units WHERE id = ? AND product_id = ?',
@@ -236,27 +280,39 @@ class StockService {
 
         const requestedUnit = unitCheck[0];
 
-        // Get base unit for this product
+        // Get base unit for the product that actually owns the physical
+        // pool (the linked master, if this item shares its stock)
         const [baseUnitRows] = await connection.query(
           'SELECT id, ml_capacity FROM product_units WHERE product_id = ? AND is_base_unit = 1 AND ml_capacity IS NOT NULL LIMIT 1',
-          [productId]
+          [linkedMasterId || productId]
         );
 
         const baseUnit = baseUnitRows[0] || null;
-        
+
         // Calculate ML capacity of requested unit
         const unitMlCapacity = requestedUnit.ml_capacity ?? (baseUnit?.ml_capacity && requestedUnit.conversion_factor
           ? baseUnit.ml_capacity * requestedUnit.conversion_factor
           : null);
         const quantityInMl = unitMlCapacity ? quantity * unitMlCapacity : null;
 
-        // Determine which unit to deduct from
+        // Determine which (product, unit) to deduct from
+        let stockProductId = productId;
         let deductFromUnitId = unitId;
         let quantityToDeduct = quantity;
         let actualQuantityInMl = quantityInMl;
 
-        // If requested unit is NOT the base unit and has ML capacity, deduct from base unit instead
-        if (!requestedUnit.is_base_unit && baseUnit && quantityInMl) {
+        if (linkedMasterId) {
+          if (!baseUnit) {
+            throw new Error('Linked stock item has no base unit configured');
+          }
+          // Shared pool always lives on the master's base unit. Simple
+          // (non-ML) units count 1-for-1; ML-based units convert through
+          // the master bottle's capacity.
+          stockProductId = linkedMasterId;
+          deductFromUnitId = baseUnit.id;
+          quantityToDeduct = quantityInMl ? quantityInMl / baseUnit.ml_capacity : quantity;
+        } else if (!requestedUnit.is_base_unit && baseUnit && quantityInMl) {
+          // If requested unit is NOT the base unit and has ML capacity, deduct from base unit instead
           deductFromUnitId = baseUnit.id;
           // Convert ML quantity to proportional base unit quantity.
           // Example: 2 x 30ml from 750ml bottle = 0.08 bottle deduction.
@@ -267,7 +323,7 @@ class StockService {
         // Check if stock is available in the unit we're deducting from
         const [balance] = await connection.query(
           'SELECT available_quantity, current_quantity FROM stock_balance WHERE product_id = ? AND unit_id = ?',
-          [productId, deductFromUnitId]
+          [stockProductId, deductFromUnitId]
         );
 
         if (balance.length === 0) {
@@ -278,20 +334,24 @@ class StockService {
           throw new Error(`Insufficient stock. Available: ${balance[0].available_quantity}, Required: ${quantityToDeduct} ${baseUnit?.unit_name || 'units'}`);
         }
 
-        // Record transaction with original requested unit and quantity
+        // Record the transaction against whichever (product, unit, quantity)
+        // actually gets deducted below - NOT the raw requested unit/quantity,
+        // which would desync the audit trail from the real stock_balance
+        // change and corrupt any later reversal (e.g. bill cancellation)
+        // that replays this row to restore stock.
         await connection.query(
-          `INSERT INTO stock_transactions 
+          `INSERT INTO stock_transactions
            (product_id, transaction_type, unit_id, quantity, reference_type, reference_id, user_id, notes, quantity_in_ml, shop_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
-            productId,
+            stockProductId,
             'REMOVE',
-            unitId,
-            quantity,
+            deductFromUnitId,
+            quantityToDeduct,
             referenceType,
             referenceId,
             userId,
-            notes,
+            linkedMasterId ? `${notes} (sold via linked item #${productId})`.trim() : notes,
             actualQuantityInMl,
             shopId
           ]
@@ -300,21 +360,8 @@ class StockService {
         // Deduct from the appropriate unit (base unit for serving units, or the requested unit itself)
         await connection.query(
           'UPDATE stock_balance SET current_quantity = current_quantity - ? WHERE product_id = ? AND unit_id = ?',
-          [quantityToDeduct, productId, deductFromUnitId]
+          [quantityToDeduct, stockProductId, deductFromUnitId]
         );
-
-        // If deducting from base unit, don't auto-deduct from other units
-        // This prevents double deduction
-        if (deductFromUnitId === baseUnit?.id && quantityInMl) {
-          // Optional: Update serving unit balances if they exist as reference
-          const [servingUnits] = await connection.query(
-            'SELECT id, unit_name, ml_capacity FROM product_units WHERE product_id = ? AND is_base_unit = 0 AND ml_capacity IS NOT NULL',
-            [productId]
-          );
-
-          // Just for reference/logging - don't actually deduct from serving units since we deducted from base
-          // This maintains serving unit balances as informational only
-        }
 
         await connection.commit();
 
@@ -347,8 +394,12 @@ class StockService {
    */
   async getStockLevel(productId, unitId = null) {
     try {
+      // Linked items have no stock_balance rows of their own - the real
+      // quantity lives under the master item they share stock with.
+      const resolvedProductId = await this.resolveStockProductId(productId);
+
       let query = `
-        SELECT 
+        SELECT
           sb.id,
           sb.product_id,
           sb.unit_id,
@@ -364,7 +415,7 @@ class StockService {
         WHERE sb.product_id = ?
       `;
 
-      const params = [productId];
+      const params = [resolvedProductId];
 
       if (unitId) {
         query += ' AND sb.unit_id = ?';
@@ -485,9 +536,16 @@ class StockService {
       await connection.beginTransaction();
 
       try {
-        // Get variant details
+        const [productCheck] = await connection.query(
+          'SELECT linked_stock_item_id FROM items WHERE id = ?',
+          [productId]
+        );
+        const linkedMasterId = productCheck[0]?.linked_stock_item_id || null;
+
+        // Get variant details (variant pricing/config always belongs to the
+        // item that was actually sold, not the linked master)
         const [variant] = await connection.query(
-          `SELECT 
+          `SELECT
             pv.id,
             pv.product_id,
             pv.variant_name,
@@ -506,12 +564,33 @@ class StockService {
         }
 
         const variantDetail = variant[0];
-        const baseUnitQuantityNeeded = quantity * variantDetail.quantity_in_base_unit;
+        const mlSold = variantDetail.ml_quantity ? quantity * variantDetail.ml_quantity : null;
+
+        // Where to deduct the physical quantity from: the item's own base
+        // unit normally, or the linked master's base unit when shared.
+        let stockProductId = productId;
+        let stockUnitId = variantDetail.base_unit_id;
+        let baseUnitQuantityNeeded = quantity * variantDetail.quantity_in_base_unit;
+
+        if (linkedMasterId) {
+          const [masterBaseRows] = await connection.query(
+            'SELECT id, ml_capacity FROM product_units WHERE product_id = ? AND is_base_unit = 1 LIMIT 1',
+            [linkedMasterId]
+          );
+          if (masterBaseRows.length === 0) {
+            throw new Error('Linked stock item has no base unit configured');
+          }
+          stockProductId = linkedMasterId;
+          stockUnitId = masterBaseRows[0].id;
+          baseUnitQuantityNeeded = mlSold
+            ? mlSold / masterBaseRows[0].ml_capacity
+            : quantity * variantDetail.quantity_in_base_unit;
+        }
 
         // Check if enough base unit stock
         const [balance] = await connection.query(
           'SELECT available_quantity FROM stock_balance WHERE product_id = ? AND unit_id = ?',
-          [productId, variantDetail.base_unit_id]
+          [stockProductId, stockUnitId]
         );
 
         if (balance.length === 0 || balance[0].available_quantity < baseUnitQuantityNeeded) {
@@ -522,19 +601,21 @@ class StockService {
 
         // Record transaction for the variant
         await connection.query(
-          `INSERT INTO stock_transactions 
+          `INSERT INTO stock_transactions
            (product_id, transaction_type, unit_id, quantity, quantity_in_ml, reference_type, reference_id, user_id, notes, shop_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
-            productId,
+            stockProductId,
             'REMOVE',
-            variantDetail.base_unit_id,
+            stockUnitId,
             baseUnitQuantityNeeded,
-            variantDetail.ml_quantity ? quantity * variantDetail.ml_quantity : null,
+            mlSold,
             'SALE',
             referenceId,
             userId,
-            `Sold as ${quantity}x ${variantDetail.variant_name}. ${notes}`,
+            linkedMasterId
+              ? `Sold as ${quantity}x ${variantDetail.variant_name} via linked item #${productId}. ${notes}`
+              : `Sold as ${quantity}x ${variantDetail.variant_name}. ${notes}`,
             shopId
           ]
         );
@@ -542,7 +623,7 @@ class StockService {
         // Deduct from stock balance
         await connection.query(
           'UPDATE stock_balance SET current_quantity = current_quantity - ? WHERE product_id = ? AND unit_id = ?',
-          [baseUnitQuantityNeeded, productId, variantDetail.base_unit_id]
+          [baseUnitQuantityNeeded, stockProductId, stockUnitId]
         );
 
         await connection.commit();
@@ -618,15 +699,17 @@ class StockService {
         throw new Error('Product not found');
       }
 
-      // Get all units and balances
+      // Get all units and balances (resolves to the linked master internally)
       const stockLevels = await this.getStockLevel(productId);
 
       // Get variants
       const variants = await this.getProductVariants(productId);
 
-      // Get recent transactions
+      // Get recent transactions - these are logged against whichever item
+      // actually owns the physical stock pool
+      const resolvedProductId = await this.resolveStockProductId(productId);
       const [transactions] = await db.query(
-        `SELECT 
+        `SELECT
           st.id,
           st.transaction_type,
           pu.unit_name,
@@ -640,7 +723,7 @@ class StockService {
         WHERE st.product_id = ?
         ORDER BY st.transaction_date DESC
         LIMIT 50`,
-        [productId]
+        [resolvedProductId]
       );
 
       return {
@@ -661,7 +744,7 @@ class StockService {
   async getLowStockAlerts() {
     try {
       const [alerts] = await db.query(
-        `SELECT 
+        `SELECT
           i.id,
           i.iname as product_name,
           i.min_stock,
@@ -669,7 +752,7 @@ class StockService {
           pu.unit_name,
           sb.current_quantity,
           sb.available_quantity,
-          CASE 
+          CASE
             WHEN sb.available_quantity <= 0 THEN 'OUT_OF_STOCK'
             WHEN sb.available_quantity < (i.min_stock * 0.5) THEN 'CRITICAL'
             WHEN sb.available_quantity < i.min_stock THEN 'LOW'
@@ -685,6 +768,145 @@ class StockService {
 
     } catch (error) {
       throw new Error(`Failed to get low stock alerts: ${error.message}`);
+    }
+  }
+
+  /**
+   * Revert the stock deducted for one or more sale reference ids (the
+   * order number the POS passed as `referenceId` to removeStock /
+   * removeStockWithVariants at sale time - NOT final_bill.id, which has no
+   * stored link to the order. The caller is responsible for resolving a
+   * bill to its order id(s), e.g. via order_items.invoice_number).
+   * Reverses by replaying the original stock_transactions audit trail, so
+   * this works correctly for linked items with no extra logic needed here.
+   *
+   * IMPORTANT: `reference_id` (the POS order number) is only generated to be
+   * unique per cashier - `MAX(order_number) WHERE userid = <cashier>) + 1`.
+   * It is NOT unique per shop or globally: two completely unrelated bills
+   * (even in the same shop) can share the same order_id if two different
+   * cashiers' counters happen to land on the same number (confirmed in
+   * production data - bills DM001 and DM002, 28 minutes apart in the same
+   * shop, both have order_items.order_id = 2). Matching on reference_id
+   * alone can therefore grab and reverse a completely unrelated sale.
+   * `shopId` and `createdWindow` (the actual order_items.created_at range
+   * for the bill being cancelled, from the caller) narrow the match back
+   * down to just this bill's own deduction(s) - stock is always removed in
+   * the same request that inserts those order_items rows, so the two
+   * timestamps are always seconds apart, never minutes.
+   */
+  async reverseStockForReferenceIds(referenceIds, userId, shopId = null, createdWindow = null) {
+    const ids = (Array.isArray(referenceIds) ? referenceIds : [referenceIds]).filter((id) => id != null);
+    if (ids.length === 0) {
+      return { success: true, reversedCount: 0 };
+    }
+
+    const connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    try {
+      const WINDOW_BUFFER_MS = 10 * 60 * 1000; // 10 minutes either side
+      const conditions = ["reference_type = 'SALE'", 'reference_id IN (?)'];
+      const params = [ids];
+
+      if (shopId) {
+        conditions.push('shop_id = ?');
+        params.push(shopId);
+      }
+
+      if (createdWindow?.start && createdWindow?.end) {
+        conditions.push('transaction_date BETWEEN ? AND ?');
+        params.push(new Date(createdWindow.start.getTime() - WINDOW_BUFFER_MS));
+        params.push(new Date(createdWindow.end.getTime() + WINDOW_BUFFER_MS));
+      }
+
+      const [transactions] = await connection.query(
+        `SELECT id, product_id, unit_id, quantity, quantity_in_ml, reference_id
+         FROM stock_transactions
+         WHERE ${conditions.join(' AND ')}`,
+        params
+      );
+
+      for (const txn of transactions) {
+        await connection.query(
+          `INSERT INTO stock_transactions
+           (product_id, transaction_type, unit_id, quantity, quantity_in_ml, reference_type, reference_id, user_id, notes, shop_id)
+           VALUES (?, 'ADD', ?, ?, ?, 'CANCEL', ?, ?, ?, ?)`,
+          [
+            txn.product_id,
+            txn.unit_id,
+            txn.quantity,
+            txn.quantity_in_ml,
+            txn.reference_id,
+            userId,
+            `Reversal of sale transaction #${txn.id} for cancelled order #${txn.reference_id}`,
+            shopId
+          ]
+        );
+
+        await connection.query(
+          'UPDATE stock_balance SET current_quantity = current_quantity + ? WHERE product_id = ? AND unit_id = ?',
+          [txn.quantity, txn.product_id, txn.unit_id]
+        );
+      }
+
+      await connection.commit();
+
+      return { success: true, reversedCount: transactions.length };
+    } catch (error) {
+      await connection.rollback();
+      throw new Error(`Failed to reverse stock: ${error.message}`);
+    } finally {
+      connection.release();
+    }
+  }
+
+  /**
+   * Reset every stock_balance row for a shop back to 0, so the shop can
+   * start fresh adding stock quantities. Logs a compensating ADJUST_OUT
+   * stock_transactions row (reference_type='RESET_ALL') for every non-zero
+   * balance first, so the reset itself stays visible in the audit trail
+   * instead of silently erasing history.
+   */
+  async resetAllStock(shopId, userId) {
+    const connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    try {
+      const [rows] = await connection.query(
+        `SELECT sb.id, sb.product_id, sb.unit_id, sb.current_quantity
+         FROM stock_balance sb
+         JOIN items i ON sb.product_id = i.id
+         WHERE i.shop_id = ? AND (sb.current_quantity != 0 OR sb.reserved_quantity != 0)`,
+        [shopId]
+      );
+
+      for (const row of rows) {
+        if (Number(row.current_quantity) !== 0) {
+          await connection.query(
+            `INSERT INTO stock_transactions
+             (product_id, transaction_type, unit_id, quantity, reference_type, user_id, notes, shop_id)
+             VALUES (?, 'ADJUST_OUT', ?, ?, 'RESET_ALL', ?, ?, ?)`,
+            [row.product_id, row.unit_id, row.current_quantity, userId, 'Bulk stock reset to 0', shopId]
+          );
+        }
+      }
+
+      await connection.query(
+        `UPDATE stock_balance sb
+         JOIN items i ON sb.product_id = i.id
+         SET sb.current_quantity = 0, sb.reserved_quantity = 0
+         WHERE i.shop_id = ?`,
+        [shopId]
+      );
+
+      await connection.commit();
+
+      return { success: true, resetCount: rows.length };
+    } catch (error) {
+      await connection.rollback();
+      throw new Error(`Failed to reset stock: ${error.message}`);
+    } finally {
+      connection.release();
     }
   }
 }

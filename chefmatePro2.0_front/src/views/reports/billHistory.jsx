@@ -447,20 +447,16 @@ export default function BillHistory() {
 
   const confirmCancelBill = async () => {
     if (!cancelBillId) return;
-    
+
     try {
       const billToCancel = data.find((item) => String(item.id) === String(cancelBillId));
       const isCreditBill = normalizePaymentMode(billToCancel?.payment_mode) === "credit";
 
-      await Promise.all([
-        updateData("final_bill", {
-          status: 2,
-          remark: cancelReason || "Cancelled"
-        }, { id: cancelBillId }),
-        updateData("order_items", {
-          status: 2
-        }, { invoice_number: String(cancelBillId) })
-      ]);
+      // Reverts the stock deducted for this bill's items and marks the
+      // bill + its order_items as cancelled, all in one backend transaction.
+      await axios.post(`/stock/cancel-bill/${cancelBillId}`, {
+        reason: cancelReason || "Cancelled"
+      }, getHeaders());
 
       if (isCreditBill) {
         try {
@@ -470,7 +466,7 @@ export default function BillHistory() {
           toast.warning("Bill cancelled, but failed to remove ledger entries.");
         }
       }
-      
+
       toast.success("Bill cancelled successfully!");
       const updatedData = await fetchData("final_bill", null, "id", {});
       setData(updatedData || []);
@@ -779,18 +775,18 @@ export default function BillHistory() {
     const tableColumns = [
       {
         title: "Inv. No.",
-        dataIndex: "id",
-        key: "id",
+        dataIndex: "inv_number",
+        key: "inv_number",
         width: 100,
         render: (text, record) => (
-          <Button 
-            type="link" 
+          <Button
+            type="link"
             onClick={() => handleViewItems(record)}
           >
-            #{text}
+            #{text || record.id}
           </Button>
         ),
-        sorter: (a, b) => a.id - b.id,
+        sorter: (a, b) => (a.inv_number || a.id) - (b.inv_number || b.id),
       },
       {
         title: "Date",

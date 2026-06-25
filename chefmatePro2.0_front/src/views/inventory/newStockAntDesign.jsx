@@ -85,7 +85,24 @@ export default function NewStockAntDesign() {
 
   // Stock inventory table columns
   const stockColumns = [
-    { title: "Item", dataIndex: "product_name", key: "product_name", width: 200 },
+    {
+      title: "Item",
+      dataIndex: "product_name",
+      key: "product_name",
+      width: 220,
+      render: (text, record) => (
+        <>
+          {text}
+          {record.also_listed_as && (
+            <div>
+              <Text type="secondary" style={{ fontSize: 11 }}>
+                Also sold as: {record.also_listed_as}
+              </Text>
+            </div>
+          )}
+        </>
+      )
+    },
     { title: "Unit", dataIndex: "unit_name", key: "unit_name", render: (text) => <Tag color="blue">{text}</Tag> },
     { title: "ML", dataIndex: "ml_capacity", key: "ml_capacity", render: (ml) => ml ? `${ml}ML` : "-" },
     { title: "Current", dataIndex: "current_quantity", key: "current_quantity", render: (qty) => parseFloat(qty || 0).toFixed(2) },
